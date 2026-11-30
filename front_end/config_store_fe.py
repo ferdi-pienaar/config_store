@@ -100,18 +100,12 @@ class Interaction():
 
     def get_commands(self):
         "Return the commands available in current state."
-        cmd = self.get_line_complete_words()
+        line = readline.get_line_buffer()
+        endcontext = readline.get_begidx()
+        # The model returns possible completions given the part of the line that precedes the word being completed.
+        cmd = line[:endcontext].split()
         # Get next words from the model, given the current line and current context.
         return front_end_model.get_next_words(self.ctxt_descriptor, self.ctxt_item, cmd)
-
-    def get_line_complete_words(self):
-        "Return words in line that are complete, i.e. followed by a space."
-        line = readline.get_line_buffer()
-        endlast = line.rfind(" ")
-        if endlast == -1:
-            # No space found, so no complete words.
-            return []
-        return line[:endlast].split()
 
 if __name__ == '__main__':
     cfg_file_path, process_path, nvram_file_path = sys.argv[1:4]
@@ -126,5 +120,5 @@ if __name__ == '__main__':
     wordCompleter = WordCompleter(interaction.get_commands)
     readline.set_completer(wordCompleter.complete)
     readline.parse_and_bind("tab: complete")
-
+    readline.set_completer_delims(" ")
     interaction.serve()

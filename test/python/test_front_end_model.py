@@ -65,10 +65,10 @@ class Test_owned_w_key(unittest.TestCase):
 
     def test_owned_item_del_get_keys(self):
         "Del command with item name passed to an config that contains a deletable item: return 2 possible keys."
-        self.baseDescriptor.set_data(self.item, 'user "Fred" id = 8'.split())
-        self.baseDescriptor.set_data(self.item, 'user "Wilma" id = 9'.split())
+        self.baseDescriptor.set_data(self.item, ['user', '"Fred Flintstone"', 'id', '=', '8'])
+        self.baseDescriptor.set_data(self.item, ['user', '"Betty Rubble"', 'id', '=', '9'])
         words = front_end_model.get_next_words(self.baseDescriptor, self.item, "del user".split())
-        self.assertEqual(words, ['"Fred"', '"Wilma"'])
+        self.assertEqual(words, ['"Fred Flintstone"', '"Betty Rubble"'])
 
     def test_empty_owned_2_words(self):
         self.baseDescriptor.set_data(self.item, 'user "Fred" id = 8'.split())
@@ -234,6 +234,11 @@ class Test_contained(unittest.TestCase):
         words = front_end_model.get_next_words(self.baseDescriptor, self.item, ['ipaddr'])
         self.assertEqual(words, ["0", "1"])
 
+    def test_get_extra_words_for_simple_descriptor(self):
+        "Do not return any words when command has extra words beyond the name and identifier of a simple descriptor."
+        words = front_end_model.get_next_words(self.baseDescriptor, self.item, 'ipaddr 0 ='.split())
+        self.assertEqual(words, [])
+
     def test_change_context(self):
         ctxt, component_item = self.baseDescriptor.get_context(self.item, 'ipaddr 1'.split())
         words = front_end_model.get_next_words(ctxt, component_item, [])
@@ -268,6 +273,11 @@ class Test_owned_in_owned(unittest.TestCase):
         "For implicit add, next word identifies components with possible set."
         words = front_end_model.get_next_words(self.baseDescriptor, self.item, 'user "notyet" id'.split())
         self.assertEqual(words, ['='])
+
+    def test_implicit_add_extra_words(self):
+        "For implicit add, command contains an extra word beyond the item's name/identifier, so return nothing."
+        words = front_end_model.get_next_words(self.baseDescriptor, self.item, 'user "notyet" id ='.split())
+        self.assertEqual(words, [])
 
     def test_change_context(self):
         self.baseDescriptor.set_data(self.item, 'user 888 temp 0 = 41'.split())

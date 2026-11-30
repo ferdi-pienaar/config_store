@@ -49,13 +49,13 @@ class SimpleDescriptor(Descriptor):
     def get_next_words(self, item, cmd):
         "Based on a data model from YAML and calls to fn config, return set of possible next words in partial command line."
         #print("simple get_next_words '{}' {}".format(self.d['name'], locals()))
-        if item is None:
-            # For implicit add only one command is supported.
-            if 'set' in self.d:
-                return ['=']
-            else:
-                return []
-        words = Descriptor.common_command_words[:]
+        if len(cmd) > 0:
+            # The command has words after the item identifier: no valid completion.
+            return []
+        words = []
+        if item is not None:
+            # If not implicit add, additional command words are supported.
+            words = Descriptor.common_command_words[:]
         if 'set' in self.d:
             words.append('=')
         return words
