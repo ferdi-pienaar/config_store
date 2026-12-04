@@ -46,6 +46,23 @@ class Test_owned_w_key(unittest.TestCase):
         words = front_end_model.get_next_words(self.baseDescriptor, self.item, ['add'])
         self.assertEqual(words, ['user'])
 
+    def test_add_key_insert(self):
+        "Add 'item key' passed to config with item: 'at' is proposed since there's an item."
+        self.baseDescriptor.set_data(self.item, 'user "Fred" id = 8'.split())
+        words = front_end_model.get_next_words(self.baseDescriptor, self.item, 'add user "Barney"'.split())
+        self.assertEqual(words, ['at'])
+
+    def test_add_key_insert_in_empty(self):
+        "Add 'item key' passed empty config: 'at' is not proposed since there's no item yet."
+        words = front_end_model.get_next_words(self.baseDescriptor, self.item, 'add user "Barney"'.split())
+        self.assertEqual(words, [])
+
+    def test_add_key_insert_at(self):
+        "Add 'item key at' passed config with item: the existing item's key is proposed."
+        self.baseDescriptor.set_data(self.item, 'user "Fred" id = 8'.split())
+        words = front_end_model.get_next_words(self.baseDescriptor, self.item, 'add user "Barney" at'.split())
+        self.assertEqual(words, ['"Fred"'])
+
     def test_empty_del(self):
         "Del command passed to an empty config: nothing can be deleted."
         words = front_end_model.get_next_words(self.baseDescriptor, self.item, ['del'])

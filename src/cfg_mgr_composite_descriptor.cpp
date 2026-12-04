@@ -273,9 +273,9 @@ bool Composite_descriptor::evalAdd(Command_stack * cmd, uint8_t * pItem) const
 {
     DBG_PRT("%s: add in '%s' at %p\n", __PRETTY_FUNCTION__, getName(), pItem);
 
-    if (!((cmd->getCount() == 1) || (cmd->getCount() == 2)))
+    if (cmd->getCount() == 0)
     {
-        m_mgr_service->m_print("Invalid: %u parameters for 'add'.\n", cmd->getCount());
+        m_mgr_service->m_print("Invalid: no name of '%s' component to add.\n", getName());
         return false;
     }
 

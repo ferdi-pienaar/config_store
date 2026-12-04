@@ -12,8 +12,8 @@ namespace cfg_mgr
 {
 
 // Eval phase.
-// Return index that matches key. If there is no match, set index = count.
-// Returns false if key is invalid, i.e. not quoted or length 0.
+// Output itemIdx that matches key. If there is no match, set index = count.
+// Returns false if key is invalid, i.e. bad format.
 // @pre command is not empty.
 bool Item_identifier_key::get_indexEval(Command_stack *cmd, const Owned_aggregate &aggr,
                                         const uint8_t *pParentItem, unsigned &itemIdx,
@@ -38,8 +38,10 @@ bool Item_identifier_key::get_indexEval(Command_stack *cmd, const Owned_aggregat
 }
 
 // Add eval and exec phases.
-// Verify key (and pop it from cmd): it must be different from any existing one. The returned index
-// is count, because when using keys, the new element is added at the end.
+// Verify key (and pop it from cmd): fail if the key already exists.
+// If cmd is "<key>", output itemIdx is count, to add the new item at the end.
+// If cmd is "<key> at <existing key>", output itemIdx is that of <existing key>, to
+// insert the new item before that key.
 // @param key - output, the key for use in exec phase.
 bool Item_identifier_key::get_indexAdd(Command_stack *cmd, const Owned_aggregate &aggr,
                                        const uint8_t *pParentItem, unsigned &itemIdx,
@@ -49,6 +51,7 @@ bool Item_identifier_key::get_indexAdd(Command_stack *cmd, const Owned_aggregate
             aggr.m_data->m_keyAggr);
 
     assert(pParentItem != nullptr);
+    auto prt = aggr.getData()->pDesc->m_mgr_service->m_print;
     key = pop_key(cmd, aggr);
     if (not key)
     {
@@ -57,11 +60,35 @@ bool Item_identifier_key::get_indexAdd(Command_stack *cmd, const Owned_aggregate
 
     if (find_key(key, aggr, pParentItem, itemIdx, aggr.getCount(pParentItem)))
     {
-        aggr.getData()->pDesc->m_mgr_service->m_print("Invalid: '%s' %s already exists.\n",
-                                                      aggr.getData()->pDesc->getName(), key);
+        prt("Invalid: '%s' %s already exists.\n", aggr.getData()->pDesc->getName(), key);
         return false;
     }
-    // itemIdx=count.
+
+    if (cmd->getCount() == 0)
+    {
+        // Command is done: itemIdx=count.
+        return true;
+    }
+
+    if (!((cmd->getCount() == 2) && (strcmp(cmd->getTop(), "at") == 0)))
+    {
+        prt("Invalid: '%s' expect 'at' and a key.\n", aggr.getData()->pDesc->getName(), key);
+        return false;
+    }
+    // pop 'at'.
+    cmd->pop();
+    const char *at_key = pop_key(cmd, aggr);
+    if (not at_key)
+    {
+        return false;
+    }
+
+    if (not find_key(at_key, aggr, pParentItem, itemIdx, aggr.getCount(pParentItem)))
+    {
+        prt("Invalid: '%s' %s doesn't exist.\n", aggr.getData()->pDesc->getName(), at_key);
+        return false;
+    }
+    // Command is done: itemIdx is the index of the key after the word 'at' in cmd.
     return true;
 }
 
@@ -150,9 +177,9 @@ const char *Item_identifier_key::pop_key(Command_stack *cmd, const Owned_aggrega
     return key;
 }
 
+// Set itemIdx of the item with the input key. If key is not found, set itemIdx to count.
 // @param key - string representation of key.
 // return true iff key is found in existing items.
-// if not found, itemIdx is set to count on return.
 bool Item_identifier_key::find_key(const char *key, const Owned_aggregate &aggr,
                                    const uint8_t *pParentItem, unsigned &itemIdx,
                                    unsigned count) const

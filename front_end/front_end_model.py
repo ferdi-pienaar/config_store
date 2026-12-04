@@ -290,6 +290,12 @@ class OwnedAggregate(Aggregate):
                 return [self.descriptor.d['name']]
         if len(cmd) == 2 and cmd[0] == 'del' and cmd[1] == self.descriptor.d['name']:
             return list(component_item.keys())
+        if len(cmd) == 3 and cmd[0] == 'add' and cmd[1] == self.descriptor.d['name'] and num_components > 0:
+            # cmd is "add <name> <key>" and there are already items before which we can insert: return 'at'.
+            return ['at']
+        if len(cmd) == 4 and cmd[0] == 'add' and cmd[1] == self.descriptor.d['name'] and cmd[3] == 'at':
+            # cmd is "add <name> <key> at": return existing items before which we can insert.
+            return list(component_item.keys())
         return self.common_get_next_words(component_item, cmd)
 
     def get_num_component_items(self, item):

@@ -274,9 +274,9 @@ bool Owned_aggregate::handleDel(Command_stack * cmd, uint8_t * pItem) const
 }
 
 // Add OWNED item in RAM.
-// @pre Counter is in range
+// @pre count is in range, i.e. after new item is added, cnt <= maxCount.
 // This allocates memory for the new item, sets it to default values,
-// and increments the corresponding counter.
+// increments the corresponding counter, and, if the identifier is of type 'key', sets the key.
 // @return pointer to new allocated memory, or nullptr in case of failure
 uint8_t * Owned_aggregate::add(uint8_t * pParentItem, unsigned int itemIdx, const char *id) const
 {

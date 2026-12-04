@@ -38,10 +38,14 @@ bool Item_identifier_index::get_indexAdd(Command_stack *cmd, const Owned_aggrega
                                          const uint8_t *pParentItem, unsigned &itemIdx,
                                          const char *&key) const
 {
+    if (cmd->getCount() > 1)
+    {
+        aggr.getData()->pDesc->m_mgr_service->m_print("Invalid: %u args for index add.\n", cmd->getCount());
+        return false;
+    }
     // If there is another cmd word, it must be an index. If there isn't, add item at end.
     if ((cmd->getCount() == 1) && !cmd->popUnsignedInt(itemIdx))
     {
-        // During exec phase, this shouldn't happen, it is verified during eval.
         aggr.getData()->pDesc->m_mgr_service->m_print("Invalid: not an index.\n");
         return false;
     }

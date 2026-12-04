@@ -52,7 +52,7 @@ void Aggregate::print(const uint8_t * pParentItem, std::string prefix, bool show
     }
 }
 
-// Get pring prefix addition for aggregates that need an index only: that means
+// Get print prefix addition for aggregates that need an index only: that means
 // all contained aggregates, and some owned aggregates -- the ones that use index id rather than key.
 string Aggregate::getPrintPrefixIndex(unsigned index) const
 {

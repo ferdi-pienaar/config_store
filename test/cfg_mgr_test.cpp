@@ -492,6 +492,15 @@ TEST_F(CfgMgrOwned, add_insert)
     EXPECT_EQ(111, C2_CONFIG->owned[1]);
 }
 
+TEST_F(CfgMgrOwned, add_extra_words_fail)
+{
+    std::vector<char *> commandAdd = {(char *)"add", (char *)"owned", (char *)"0", (char *)"BOGUE"};
+    cm->handleCmd(commandAdd.size(), commandAdd.data());
+
+    //std::cout << cm_printf_spy_get();
+    EXPECT_EQ(0, strncmp("Invalid", cm_printf_spy_get(), 7));
+}
+
 TEST_F(CfgMgrOwned, add_bad_index)
 {
     std::vector<char *> commandAdd = {(char *)"add", (char *)"owned", (char *)"zero"};
@@ -739,7 +748,7 @@ TEST_F(CfgMgrOwned, implicitAddTooMany)
     std::vector<char *> command2 = {(char *)"owned", (char *)"2", (char *)"=", (char *)"11"}; // Try to implicitly add item 2.
     cm->handleCmd(command2.size(), command2.data());
 
-    std::cout << cm_printf_spy_get();
+    //std::cout << cm_printf_spy_get();
     EXPECT_EQ(0, strncmp("Invalid", cm_printf_spy_get(), 7));
 }
 
@@ -1094,6 +1103,18 @@ TEST_F(CfgMgrOwnedKey, add_and_print)
     EXPECT_STREQ("cnt = 1\nowned \"fred\" key = \"fred\"\nowned \"fred\" id = 0\n", cm_printf_spy_get());
 }
 
+TEST_F(CfgMgrOwnedKey, add_at)
+{
+    std::vector<char *> command = {(char *)"add", (char *)"owned", (char *)"\"fred\""};
+    cm->handleCmd(command.size(), command.data());
+    std::vector<char *> command2 = {(char *)"add", (char *)"owned", (char *)"\"wilma\"", (char *)"at", (char *)"\"fred\""};
+    cm->handleCmd(command2.size(), command2.data());
+
+    ASSERT_EQ(2, DEVICE->cnt);
+    EXPECT_STREQ("wilma", DEVICE->owned[0].key);
+    EXPECT_STREQ("fred", DEVICE->owned[1].key);
+}
+
 TEST_F(CfgMgrOwnedKey, add_implicit)
 {
     std::vector<char *> command = {(char *)"owned", (char *)"\"wilma\"", (char *)"id", (char *)"=", (char *)"14"};
@@ -1148,6 +1169,36 @@ TEST_F(CfgMgrOwnedKey, add_twice_fail)
     cm->handleCmd(command.size(), command.data());
 
     EXPECT_EQ(1, DEVICE->cnt);
+    //std::cout << cm_printf_spy_get();
+    EXPECT_EQ(0, strncmp("Invalid", cm_printf_spy_get(), 7));
+}
+
+TEST_F(CfgMgrOwnedKey, add_at_without_key_fail)
+{
+    std::vector<char *> command = {(char *)"add", (char *)"owned", (char *)"\"fred\"", (char *)"at"};
+    cm->handleCmd(command.size(), command.data());
+
+    EXPECT_EQ(0, DEVICE->cnt);
+    //std::cout << cm_printf_spy_get();
+    EXPECT_EQ(0, strncmp("Invalid", cm_printf_spy_get(), 7));
+}
+
+TEST_F(CfgMgrOwnedKey, add_at_invalid_key_fail)
+{
+    std::vector<char *> command2 = {(char *)"add", (char *)"owned", (char *)"\"wilma\"", (char *)"at", (char *)"bad-format"};
+    cm->handleCmd(command2.size(), command2.data());
+
+    EXPECT_EQ(0, DEVICE->cnt);
+    //std::cout << cm_printf_spy_get();
+    EXPECT_EQ(0, strncmp("Invalid", cm_printf_spy_get(), 7));
+}
+
+TEST_F(CfgMgrOwnedKey, add_at_nonexist_key_fail)
+{
+    std::vector<char *> command2 = {(char *)"add", (char *)"owned", (char *)"\"wilma\"", (char *)"at", (char *)"\"fred\""};
+    cm->handleCmd(command2.size(), command2.data());
+
+    EXPECT_EQ(0, DEVICE->cnt);
     //std::cout << cm_printf_spy_get();
     EXPECT_EQ(0, strncmp("Invalid", cm_printf_spy_get(), 7));
 }
